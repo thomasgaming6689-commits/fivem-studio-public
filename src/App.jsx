@@ -28,6 +28,9 @@ const tools = [
 const weaponTabs = ['Parts', 'Objects', 'Decals', 'UV + AI']
 const editorTabs = ['Weapon packs', 'Weapon effects', 'Weapon skins', 'Custom YPT', 'Trails', 'Weapon names', 'Weapon features', 'Tracer', 'Muzzle effect']
 const trailColors = ['#ffc400', '#f5f5f2', '#ef87b5', '#35d7ef', '#1fb8ef', '#58aef3', '#269a8b', '#e8a10a', '#f25b5b', '#3e4a59', '#1d2533']
+const weaponObjects = ['Suppressor', 'Flashlight', 'Laser', 'Scope']
+const decalNames = ['Dragon', 'Lightning', 'Camo', 'Hex', 'Skull', 'Striped']
+const aiOptions = ['Gold', 'Carbon', 'Neon', 'Chrome', 'Matte']
 
 const skins = [
   { id: 'dark_opium', name: 'Dark Opium', dark: '#6d4a00', light: '#f6c94a', edge: '#d49b16', grip: '#3a2a09' },
@@ -100,14 +103,35 @@ function App() {
   const [trailColor, setTrailColor] = useState(trailColors[0])
   const [activeSkin, setActiveSkin] = useState(skins[0])
   const [selectedPart, setSelectedPart] = useState('')
+  const [selectedObject, setSelectedObject] = useState('')
+  const [selectedDecal, setSelectedDecal] = useState('')
+  const [activeTool, setActiveTool] = useState('GTA clothing')
+  const [weaponName, setWeaponName] = useState('w_pi_pistolmk2_dark_opium')
+  const [customYpt, setCustomYpt] = useState('weapon_pistolmk2.ypt')
+  const [effectStrength, setEffectStrength] = useState(60)
+  const [selectedFeatures, setSelectedFeatures] = useState(['Flashlight'])
+  const [tracerWidth, setTracerWidth] = useState(4)
+  const [muzzleEffect, setMuzzleEffect] = useState('Fire burst')
+  const [importedFile, setImportedFile] = useState('')
   const [night, setNight] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
 
   const exportPreset = () => {
     const preset = {
-      asset: activeNav === 'Weapons' ? 'w_pi_pistolmk2_dark_opium' : `${activeNav.toLowerCase()}_asset`,
+      asset: activeNav === 'Weapons' ? weaponName : `${activeNav.toLowerCase()}_asset`,
       skin: activeSkin,
       trail: { enabled: useTrail, type: trailType, part: trailPart, color: trailColor },
+      weapon: {
+        part: selectedPart,
+        object: selectedObject,
+        decal: selectedDecal,
+        ypt: customYpt,
+        effectStrength,
+        features: selectedFeatures,
+        tracerWidth,
+        muzzleEffect,
+        importedFile,
+      },
     }
     const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' })
     const link = document.createElement('a')
@@ -132,7 +156,7 @@ function App() {
         <div className="tools-label">TOOLS</div>
         <nav className="tool-nav">
           {tools.map(({ label, icon: Icon }) => (
-            <button key={label} className={label === 'GTA clothing' ? 'active' : ''}>
+            <button key={label} className={activeTool === label ? 'active' : ''} onClick={() => setActiveTool(label)}>
               <Icon size={16} /> <span>{label}</span>
             </button>
           ))}
@@ -147,7 +171,7 @@ function App() {
         </div>
         <div className="weapon-name">
           <span>?</span>
-          <b>{activeNav === 'Weapons' ? `w_pi_pistolmk2_${activeSkin.id}` : 'dark_opium_asset'}</b>
+          <b>{activeNav === 'Weapons' ? weaponName : 'dark_opium_asset'}</b>
           <ChevronDown size={14} />
         </div>
         {activeNav === 'Weapons' ? (
@@ -161,6 +185,25 @@ function App() {
                 ['Slide', 'Frame', 'Grip', 'Barrel'].map(part => (
                   <button key={part} className={selectedPart === part ? 'selected' : ''} onClick={() => setSelectedPart(part)}>{part}</button>
                 ))
+              ) : activeWeaponTab === 'Objects' ? (
+                weaponObjects.map(object => (
+                  <button key={object} className={selectedObject === object ? 'selected' : ''} onClick={() => setSelectedObject(object)}>{object}</button>
+                ))
+              ) : activeWeaponTab === 'Decals' ? (
+                decalNames.map(decal => (
+                  <button key={decal} className={selectedDecal === decal ? 'selected' : ''} onClick={() => setSelectedDecal(decal)}>{decal}</button>
+                ))
+              ) : activeWeaponTab === 'UV + AI' ? (
+                aiOptions.map(option => (
+                  <button
+                    key={option}
+                    onClick={() => {
+                      const match = skins.find(skin => skin.name.includes(option)) || skins[0]
+                      setActiveSkin(match)
+                      setActiveEditorTab('Weapon skins')
+                    }}
+                  >{option}</button>
+                ))
               ) : (
                 <span>Configure {activeWeaponTab.toLowerCase()} settings</span>
               )}
@@ -170,8 +213,15 @@ function App() {
           <div className="asset-empty">
             <Box size={30} />
             <b>{activeNav}</b>
-            <span>Select or generate a 3D asset</span>
-            <button><Upload size={14} /> Import model</button>
+            <span>{importedFile || 'Select or generate a 3D asset'}</span>
+            <label className="import-model">
+              <Upload size={14} /> Import model
+              <input
+                type="file"
+                accept=".ydr,.yft,.ydd,.obj,.gltf,.glb"
+                onChange={event => setImportedFile(event.target.files?.[0]?.name || '')}
+              />
+            </label>
           </div>
         )}
       </aside>
@@ -185,7 +235,7 @@ function App() {
             <button className={!night ? 'night-mode active' : 'night-mode'} onClick={() => setNight(true)}><Moon size={14} /><span>Night</span></button>
             <select aria-label="Preview mode" defaultValue="Studio"><option>Studio</option><option>Game</option></select>
             <button className="game-btn">Game</button>
-            <button className="reset-btn" onClick={() => { setActiveSkin(skins[0]); setSelectedPart(''); setTrailColor(trailColors[0]); setUseTrail(true); setTrailType('Smooth trail') }}><RotateCcw size={14} /> Reset</button>
+            <button className="reset-btn" onClick={() => { setActiveSkin(skins[0]); setSelectedPart(''); setSelectedObject(''); setSelectedDecal(''); setWeaponName('w_pi_pistolmk2_dark_opium'); setTrailColor(trailColors[0]); setUseTrail(true); setTrailType('Smooth trail') }}><RotateCcw size={14} /> Reset</button>
           </div>
         </header>
         <div className="workspace-grid">
@@ -238,11 +288,59 @@ function App() {
               </div>
             </div>
           </div>
+        ) : activeEditorTab === 'Weapon effects' ? (
+          <div className="effect-content">
+            <h3>Weapon effects</h3>
+            <p>Adjust the selected effect strength.</p>
+            <label className="range-control">Strength: {effectStrength}%<input type="range" min="0" max="100" value={effectStrength} onChange={e => setEffectStrength(Number(e.target.value))} /></label>
+            <button onClick={() => setEffectStrength(100)}><Sparkles size={14} /> Max effect</button>
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
+        ) : activeEditorTab === 'Weapon names' ? (
+          <div className="effect-content">
+            <h3>Weapon name</h3>
+            <p>Set the asset name used in previews.</p>
+            <input className="text-control" value={weaponName} onChange={e => setWeaponName(e.target.value)} />
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
+        ) : activeEditorTab === 'Custom YPT' ? (
+          <div className="effect-content">
+            <h3>Custom YPT</h3>
+            <p>Enter or replace the YPT preset name.</p>
+            <input className="text-control" value={customYpt} onChange={e => setCustomYpt(e.target.value)} />
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
+        ) : activeEditorTab === 'Weapon features' ? (
+          <div className="effect-content">
+            <h3>Weapon features</h3>
+            {['Flashlight', 'Laser', 'Scope', 'Silencer'].map(feature => (
+              <label className="feature-row" key={feature}>
+                <input type="checkbox" checked={selectedFeatures.includes(feature)} onChange={e => setSelectedFeatures(items => e.target.checked ? [...items, feature] : items.filter(item => item !== feature))} />
+                {feature}
+              </label>
+            ))}
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
+        ) : activeEditorTab === 'Tracer' ? (
+          <div className="effect-content">
+            <h3>Tracer</h3>
+            <p>Adjust tracer width.</p>
+            <label className="range-control">Width: {tracerWidth}px<input type="range" min="1" max="12" value={tracerWidth} onChange={e => setTracerWidth(Number(e.target.value))} /></label>
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
+        ) : activeEditorTab === 'Muzzle effect' ? (
+          <div className="effect-content">
+            <h3>Muzzle effect</h3>
+            <select className="text-control" value={muzzleEffect} onChange={e => setMuzzleEffect(e.target.value)}>
+              <option>Fire burst</option><option>Blue spark</option><option>Smoke</option><option>None</option>
+            </select>
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
         ) : (
           <div className="effect-content">
             <h3>{activeEditorTab}</h3>
             <p>Configure the selected weapon effect.</p>
-            <button><WandSparkles size={14} /> Generate with AI</button>
+            <button onClick={() => setActiveSkin(skins[(skins.findIndex(skin => skin.id === activeSkin.id) + 1) % skins.length])}><WandSparkles size={14} /> Generate with AI</button>
             <button onClick={exportPreset}><Download size={14} /> Export preset</button>
           </div>
         )}
