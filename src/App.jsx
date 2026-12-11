@@ -29,18 +29,26 @@ const weaponTabs = ['Parts', 'Objects', 'Decals', 'UV + AI']
 const editorTabs = ['Weapon packs', 'Weapon effects', 'Weapon skins', 'Custom YPT', 'Trails', 'Weapon names', 'Weapon features', 'Tracer', 'Muzzle effect']
 const trailColors = ['#ffc400', '#f5f5f2', '#ef87b5', '#35d7ef', '#1fb8ef', '#58aef3', '#269a8b', '#e8a10a', '#f25b5b', '#3e4a59', '#1d2533']
 
-function WeaponModel({ trailColor, useTrail }) {
+const skins = [
+  { id: 'dark_opium', name: 'Dark Opium', dark: '#6d4a00', light: '#f6c94a', edge: '#d49b16', grip: '#3a2a09' },
+  { id: 'carbon', name: 'Carbon Black', dark: '#151923', light: '#6d7481', edge: '#2fc7d9', grip: '#090b10' },
+  { id: 'crimson', name: 'Crimson Red', dark: '#5b1018', light: '#ff6b68', edge: '#e32e3a', grip: '#2d090c' },
+  { id: 'arctic', name: 'Arctic Blue', dark: '#16465a', light: '#79dcf1', edge: '#35aeca', grip: '#10262e' },
+  { id: 'emerald', name: 'Emerald', dark: '#17493a', light: '#63c99a', edge: '#25a66f', grip: '#0b2920' },
+]
+
+function WeaponModel({ trailColor, useTrail, skin }) {
   return (
     <div className="model-stage">
       <div className="stage-grid" />
       <svg className="weapon-model" viewBox="0 0 520 260" role="img" aria-label="Gold pistol preview">
         <defs>
           <linearGradient id="gold" x1="0" x2="1">
-            <stop offset="0" stopColor="#6d4a00" />
-            <stop offset=".22" stopColor="#f6c94a" />
-            <stop offset=".48" stopColor="#fff08a" />
-            <stop offset=".72" stopColor="#a66c00" />
-            <stop offset="1" stopColor="#e1a914" />
+            <stop offset="0" stopColor={skin.dark} />
+            <stop offset=".22" stopColor={skin.light} />
+            <stop offset=".48" stopColor={skin.light} />
+            <stop offset=".72" stopColor={skin.dark} />
+            <stop offset="1" stopColor={skin.edge} />
           </linearGradient>
           <filter id="glow">
             <feGaussianBlur stdDeviation="5" result="b" />
@@ -49,10 +57,10 @@ function WeaponModel({ trailColor, useTrail }) {
         </defs>
         {useTrail && <line x1="310" y1="98" x2="500" y2="98" stroke={trailColor} strokeWidth="4" opacity=".7" filter="url(#glow)" />}
         <g filter="url(#glow)" transform="translate(58 22)">
-          <path d="M52 75 L356 75 L385 92 L385 112 L210 112 L198 126 L120 126 L105 112 L52 112 Z" fill="url(#gold)" stroke="#d49b16" strokeWidth="3" />
-          <path d="M130 108 L200 108 L196 194 L154 194 L148 158 L116 158 Z" fill="url(#gold)" stroke="#d49b16" strokeWidth="3" />
-          <path d="M150 194 L196 194 L205 220 L142 220 Z" fill="#3a2a09" />
-          <path d="M355 75 L380 67 L399 78 L397 105 L374 112 Z" fill="#d9a417" />
+          <path d="M52 75 L356 75 L385 92 L385 112 L210 112 L198 126 L120 126 L105 112 L52 112 Z" fill="url(#gold)" stroke={skin.edge} strokeWidth="3" />
+          <path d="M130 108 L200 108 L196 194 L154 194 L148 158 L116 158 Z" fill="url(#gold)" stroke={skin.edge} strokeWidth="3" />
+          <path d="M150 194 L196 194 L205 220 L142 220 Z" fill={skin.grip} />
+          <path d="M355 75 L380 67 L399 78 L397 105 L374 112 Z" fill={skin.edge} />
           <rect x="270" y="70" width="5" height="42" rx="2" fill="#fff9bc" opacity=".75" />
           <circle cx="80" cy="94" r="18" fill="#4a350c" stroke="#f1c63b" strokeWidth="5" />
           <circle cx="80" cy="94" r="7" fill="#e8bd27" />
@@ -69,10 +77,10 @@ function WeaponModel({ trailColor, useTrail }) {
   )
 }
 
-function TexturePanel() {
+function TexturePanel({ skin }) {
   return (
     <div className="texture-panel">
-      <div className="texture-surface">
+      <div className="texture-surface" style={{ background: `linear-gradient(135deg,${skin.dark},${skin.light} 35%,${skin.dark} 62%,${skin.edge})` }}>
         {[...Array(54)].map((_, i) => (
           <i key={i} style={{ '--r': `${(i * 37) % 72}deg`, '--x': `${(i * 43) % 100}%`, '--y': `${(i * 29) % 100}%` }} />
         ))}
@@ -90,8 +98,24 @@ function App() {
   const [trailType, setTrailType] = useState('Smooth trail')
   const [trailPart, setTrailPart] = useState('fire')
   const [trailColor, setTrailColor] = useState(trailColors[0])
+  const [activeSkin, setActiveSkin] = useState(skins[0])
+  const [selectedPart, setSelectedPart] = useState('')
   const [night, setNight] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const exportPreset = () => {
+    const preset = {
+      asset: activeNav === 'Weapons' ? 'w_pi_pistolmk2_dark_opium' : `${activeNav.toLowerCase()}_asset`,
+      skin: activeSkin,
+      trail: { enabled: useTrail, type: trailType, part: trailPart, color: trailColor },
+    }
+    const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = 'khayro-preset.json'
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
 
   return (
     <main className={night ? 'studio night' : 'studio day'}>
@@ -123,7 +147,7 @@ function App() {
         </div>
         <div className="weapon-name">
           <span>?</span>
-          <b>{activeNav === 'Weapons' ? 'w_pi_pistolmk2_dark_opium' : 'dark_opium_asset'}</b>
+          <b>{activeNav === 'Weapons' ? `w_pi_pistolmk2_${activeSkin.id}` : 'dark_opium_asset'}</b>
           <ChevronDown size={14} />
         </div>
         {activeNav === 'Weapons' ? (
@@ -133,7 +157,13 @@ function App() {
             </div>
             <div className="tab-heading"><span>{activeWeaponTab === 'Parts' ? 'Select parts:' : activeWeaponTab}</span><b>{activeWeaponTab === 'Parts' ? 'off' : ''}</b></div>
             <div className="selection-box">
-              {activeWeaponTab === 'Parts' ? 'No part selected.' : `Configure ${activeWeaponTab.toLowerCase()} settings`}
+              {activeWeaponTab === 'Parts' ? (
+                ['Slide', 'Frame', 'Grip', 'Barrel'].map(part => (
+                  <button key={part} className={selectedPart === part ? 'selected' : ''} onClick={() => setSelectedPart(part)}>{part}</button>
+                ))
+              ) : (
+                <span>Configure {activeWeaponTab.toLowerCase()} settings</span>
+              )}
             </div>
           </>
         ) : (
@@ -155,12 +185,12 @@ function App() {
             <button className={!night ? 'night-mode active' : 'night-mode'} onClick={() => setNight(true)}><Moon size={14} /><span>Night</span></button>
             <select aria-label="Preview mode" defaultValue="Studio"><option>Studio</option><option>Game</option></select>
             <button className="game-btn">Game</button>
-            <button className="reset-btn" onClick={() => { setTrailColor(trailColors[0]); setUseTrail(true); setTrailType('Smooth trail') }}><RotateCcw size={14} /> Reset</button>
+            <button className="reset-btn" onClick={() => { setActiveSkin(skins[0]); setSelectedPart(''); setTrailColor(trailColors[0]); setUseTrail(true); setTrailType('Smooth trail') }}><RotateCcw size={14} /> Reset</button>
           </div>
         </header>
         <div className="workspace-grid">
-          <TexturePanel trailColor={trailColor} />
-          <WeaponModel trailColor={trailColor} useTrail={useTrail} />
+          <TexturePanel skin={activeSkin} />
+          <WeaponModel trailColor={trailColor} useTrail={useTrail} skin={activeSkin} />
         </div>
       </section>
 
@@ -170,7 +200,25 @@ function App() {
             {editorTabs.map(tab => <button key={tab} className={activeEditorTab === tab ? 'active' : ''} onClick={() => setActiveEditorTab(tab)}>{tab}</button>)}
           </div>
         )}
-        {activeEditorTab === 'Trails' ? (
+        {activeEditorTab === 'Weapon skins' ? (
+          <div className="skin-settings">
+            <h3>Weapon skins</h3>
+            <p>Choose a preset and preview it instantly.</p>
+            <div className="skin-grid">
+              {skins.map(skin => (
+                <button
+                  key={skin.id}
+                  className={activeSkin.id === skin.id ? 'selected' : ''}
+                  onClick={() => setActiveSkin(skin)}
+                >
+                  <span style={{ background: `linear-gradient(135deg,${skin.dark},${skin.light} 55%,${skin.edge})` }} />
+                  <b>{skin.name}</b>
+                </button>
+              ))}
+            </div>
+            <button className="export-button" onClick={exportPreset}><Download size={14} /> Export preset</button>
+          </div>
+        ) : activeEditorTab === 'Trails' ? (
           <div className="trail-settings">
             <label className="check-row">
               <input type="checkbox" checked={useTrail} onChange={e => setUseTrail(e.target.checked)} />
@@ -195,7 +243,7 @@ function App() {
             <h3>{activeEditorTab}</h3>
             <p>Configure the selected weapon effect.</p>
             <button><WandSparkles size={14} /> Generate with AI</button>
-            <button><Download size={14} /> Export preset</button>
+            <button onClick={exportPreset}><Download size={14} /> Export preset</button>
           </div>
         )}
       </aside>
